@@ -746,6 +746,30 @@ body:has(#quickSearch:not([hidden])) #home{z-index:91}
 .bimage{align-self:start}.bdesc{grid-column:3/5}.bdesc div{gap:10px;margin-top:4px}.bdesc small,.bdesc span{font-size:12px}.bname{font-size:15px}
 .bstep{grid-column:2/4;width:104px}.bprice{font-size:17px}.btitle button,.btools button,.btools label{font-size:12px}.btools label{gap:6px}.btitle h1{font-size:32px}.btitle sup{font-size:14px}.blayout{gap:16px}.btitle{flex-wrap:wrap;margin:15px 0}.btitle h1{margin:0}}
 body:has(#checkoutBag:not([hidden])) .news{display:none}
+.catalogFrame{display:grid;grid-template-columns:clamp(240px,20vw,308px) minmax(0,1fr);gap:clamp(20px,2.4vw,40px);align-items:start;margin-top:22px}
+#listSide{position:sticky;top:14px}
+.catalogBody .listingTitle{margin-top:0}
+.catalogBody .store{display:block}
+#listOpen,#facets{display:none}
+.sideLinks [aria-current=page]{color:var(--link);font-weight:bold;background:var(--cream);border-radius:8px;box-shadow:inset 3px 0 #a64b63}
+.jumpCats[hidden]{display:none}
+#listing [data-filter=open],#listing [data-filter=close],#listing [data-filter=apply]{display:block}
+#listing [data-filter=open]{background:var(--paper);border:1px solid #d6a5af;border-radius:22px;padding:10px 18px;color:var(--link);font-weight:bold}
+.filtering{overflow:hidden}
+.filtering #facets{display:flex;align-items:flex-start;position:fixed;inset:0;background:#29081b66;z-index:110}
+#listing #filters{width:min(420px,100%);height:100dvh;max-height:100dvh;overflow:auto;overscroll-behavior:contain;border-radius:0 20px 20px 0}
+#listing [data-filter=apply]{position:sticky;bottom:0;background:var(--wine);color:white;padding:13px;border-radius:24px;width:100%;box-shadow:0 25px 0 15px var(--paper)}
+@media(max-width:1060px){
+.catalogFrame{display:block;margin-top:15px}
+#listSide{display:none}
+#listOpen{display:flex;position:sticky;top:6px;z-index:6;width:100%;align-items:center;gap:12px;color:var(--link);border:1px solid #d6a5af99;padding:12px 16px;border-radius:14px;margin:16px 0;background:var(--paper)}
+#listOpen svg:last-child{margin-left:auto}
+}
+@media(max-width:600px){
+#listing [data-filter=open]{padding:10px 8px;white-space:nowrap}
+.filtering #facets{align-items:flex-end}
+#listing #filters{height:auto;max-height:90dvh;border-radius:20px 20px 0 0}
+}
 </style></head>
 <body class="crystal"><div id="app"></div>
 <dialog id="panel" aria-labelledby="title"><button class="close" data-do="close" aria-label="Закрыть">×</button><div id="inside"></div><small>Демонстрационный режим · Данные не отправляются</small></dialog>
@@ -4913,6 +4937,7 @@ function routeCatalog(){
  const result=searchPage?queries.get(location.hash):null
  const category=!!result||!!match&&!!departments[+match[1]]&&!!routesList[+match[2]]
  listing.hidden=!category
+ if(category&&restoring&&listing.dataset.page===location.hash)setupSide(current.result||current.k.startsWith("set")?-1:current.index,null,current.k)
  if(category&&(!restoring||listing.dataset.page!==location.hash))renderListing(result?0:+match[1],result?"all":routesList[+match[2]],result)
  document.body.classList.toggle('directory',on||category)
  front.hidden=on||category;directory.hidden=!on
@@ -4971,6 +4996,8 @@ function renderListing(index,k,result){
  const group=(title,key,get)=>'<details open><summary>'+title+'</summary>'+[...new Set(items.map(get))].map(x=>check(key,x,x)).join('')+'</details>'
  const related=k.startsWith('set')?moods.map((t,i)=>['set'+i,t]):[['all','Все товары'],...names(index).map(t=>['link'+t,t])]
  listing.innerHTML=`<div class="crumb">${btn('go:home','Главная')}　/　${btn('directory','Каталог')}　/　${k.startsWith('link')?entry('all',departments[index][0])+'　/　':''}${title}</div>
+ <button id="listOpen" aria-haspopup="dialog">${icon('menu')} Категории и поиск ${icon('search')}</button>
+ <div class="catalogFrame"><aside id="listSide"></aside><div class="catalogBody">
  <div class="listingTitle"><h1>${title}</h1><span id="amount"></span></div>
  ${result?resultIntro(result):`<div class="subnav">${related.map(([key,t])=>entry(key,t,key===k?'current':'' )).join('')}</div>` }
  ${items.length?`<div class="store">
@@ -4984,7 +5011,8 @@ function renderListing(index,k,result){
  <div class="stock"><div class="sortbar">${filterButton('open','Фильтры')}<select id="sort" aria-label="Сортировка"><option value="popular">${result?"По соответствию":"По популярности"}</option><option value="low">Сначала дешевле</option><option value="high">Сначала дороже</option><option value="discount">По скидке</option><option value="fresh">Сначала новинки</option></select><div class="layoutSwitch">${['Плитка','Список'].map((t,i)=>'<button data-view="'+i+'" aria-label="'+t+'" aria-pressed="'+(!i)+'">'+icon(i?'rows':'grid')+'</button>').join('')}</div></div>
  <div id="chips"></div><div id="stockGrid"></div></div></div>`:
  result?emptyResults(result):'<div class="emptyShop"><h2>Раздел готовится к открытию</h2><p>В этой категории пока нет демонстрационных товаров.</p>'+btn('directory','Все категории','wine')+'</div>'}
- <div id="lastLook"></div>`
+ </div></div><div id="lastLook"></div>`
+ setupSide(result||k.startsWith('set')?-1:index,null,k)
  if(items.length){
  $('#filters').oninput=filterGrid
  $('#filters').onsubmit=e=>{e.preventDefault();closeFilters()}
@@ -5015,7 +5043,7 @@ function filterGrid(){
  $('#stockGrid').innerHTML=a.map(i=>card(i).replace('class="name"', 'class="name"').replace('<div><strong>','<small class="maker">'+labels[i%5]+'</small><div><strong>')).join('')||'<div class="emptyShop"><h2>Нет подходящих товаров</h2><p>Измените цену или снимите часть фильтров.</p>'+filterButton('clear','Сбросить фильтры')+'</div>'
  sync()
 }
-function closeFilters(){document.body.classList.remove('filtering')}
+function closeFilters(){if(document.body.classList.contains('filtering'))listing.querySelector('[data-filter=open]')?.focus({preventScroll:true});document.body.classList.remove('filtering')}
 window.addEventListener('hashchange',closeFilters)
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeFilters()})
 listing.onclick=e=>{
@@ -5023,7 +5051,7 @@ listing.onclick=e=>{
  const el=e.target.closest('button');if(!el)return
  const {m,filter,view}=el.dataset
  if(m)showSelection(m,current.index)
- if(filter==='open')document.body.classList.add('filtering')
+ if(filter==='open'){document.body.classList.add('filtering');$('#filters [data-filter=close]').focus()}
  if(filter==='close'||filter==='apply')closeFilters()
  if(filter==='clear'){$('#filters').reset();filterGrid()}
  if(view!==undefined){
@@ -5154,13 +5182,14 @@ document.body.append(sideDialog)
 const smallSide=matchMedia('(max-width:1060px)')
 smallSide.addEventListener('change',()=>sideDialog.close())
 sideDialog.onclick=e=>{if(e.target===sideDialog)sideDialog.close()}
-function setupSide(dept,i){
- const slot=$('#sideSlot'),side=document.createElement('div')
+function setupSide(dept,i,key='all'){
+ document.querySelectorAll('#sideSlot .sideBox,#listSide .sideBox,#drawer .sideBox').forEach(node=>node.remove())
+ const slot=$(i===null?'#listSide':'#sideSlot'),side=document.createElement('div')
  side.className='sideBox'
  slot.append(side)
  const productLink=j=>btn('item:'+j,img(j)+'<span>'+products[j][0]+'<b>'+price(products[j][1])+'</b></span>','sideProduct')
  const row=(n,sub=-1)=>'<button data-section="'+n+'" data-sub="'+sub+'">'+(sub<0?departments[n][0]:names(n)[sub])+'</button>'
- const more=departments[dept][4].filter(j=>j!==i)
+ const more=i===null?[]:departments[dept][4].filter(j=>j!==i)
  const groupHTML=n=>{
  const [title,,,,items]=departments[n]
  return '<details name="sideGroup"'+(n===dept?' open class="here"':'')+'><summary>'+title+'</summary><div class="sideLinks"><button data-section="'+n+'" data-sub="-1">Все в разделе →</button>'+names(n).map((_,s)=>row(n,s)).join('')+'</div></details>'
@@ -5168,14 +5197,19 @@ function setupSide(dept,i){
  side.innerHTML=`<div class="sideTop">${btn('directory','Каталог →')}<button id="shut" aria-label="Закрыть">×</button></div>
  <label class="sideInput">${icon('search')}<input type="search" placeholder="Товар или раздел" aria-label="Поиск товаров и категорий"></label>
  <div class="sideScroll"><div id="foundSide" aria-live="polite" hidden></div>
- <div id="defaultSide"><button class="jumpCats">Все категории ↓</button>${groupHTML(dept)}
+ <div id="defaultSide"><button class="jumpCats">Все категории ↓</button>${dept>=0?groupHTML(dept):""}
  ${more.length?'<h3>В этом разделе</h3>'+more.map(productLink).join(''):''}
- <h3 class="otherCats">Другие категории</h3>${departments.map((_,n)=>n===dept?'':groupHTML(n)).join('')}</div></div>`
+ <h3 class="otherCats">${dept<0?"Все категории":"Другие категории"}</h3>${departments.map((_,n)=>n===dept?'':groupHTML(n)).join('')}</div></div>`
  const field=side.querySelector('input'),found=$('#foundSide'),normal=$('#defaultSide')
  side.querySelector('.jumpCats').onclick=()=>{const scroll=side.querySelector('.sideScroll');scroll.scrollTop+=side.querySelector('.otherCats').getBoundingClientRect().top-scroll.getBoundingClientRect().top-6}
- const open=$('#openSide')
+ if(dept<0)side.querySelector('.jumpCats').hidden=true
+ if(i===null&&dept>=0){
+ const sub=key==='all'?-1:names(dept).indexOf(key.slice(4))
+ side.querySelector('.here [data-sub="'+sub+'"]')?.setAttribute('aria-current','page')
+ }
+ const open=$(i===null?'#listOpen':'#openSide')
  open.onclick=()=>{sideDialog.replaceChildren(side);sideDialog.showModal();side.querySelector('#shut').focus()}
- sideDialog.onclose=()=>{if(sideDialog.contains(side))slot.append(side)}
+ sideDialog.onclose=()=>{if(!sideDialog.open&&sideDialog.contains(side))slot.append(side)}
  side.querySelector('#shut').onclick=()=>sideDialog.close()
  side.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return
