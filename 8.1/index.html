@@ -770,6 +770,22 @@ body:has(#checkoutBag:not([hidden])) .news{display:none}
 .filtering #facets{align-items:flex-end}
 #listing #filters{height:auto;max-height:90dvh;border-radius:20px 20px 0 0}
 }
+
+html{scroll-padding-top:calc(var(--pin,122px) + 10px);scroll-padding-bottom:var(--bar,0px)}
+#home{z-index:70}
+.crystal #home>header{position:fixed;inset:0 0 auto;z-index:5;transition:box-shadow .2s}
+#home>header.scrolled{box-shadow:0 5px 16px #38102026}
+#home>.hero{margin-top:0}
+#home>header+.hero{top:var(--pin);position:relative}
+.directory #home{height:var(--pin)}
+#listSide,#sideSlot,.bsummary{top:calc(var(--pin) + 14px)}
+#listSide .sideBox,#sideSlot .sideBox{max-height:min(810px,calc(100dvh - var(--pin) - 30px))}
+#listOpen{top:calc(var(--pin) + 5px)}
+#returnTop{position:fixed;z-index:62;right:clamp(14px,2vw,36px);bottom:calc(var(--bar) + clamp(14px,2vw,32px));width:48px;height:48px;border-radius:50%;background:linear-gradient(140deg,#79243f,#58152d);border:1px solid #e8c794;color:#ffefcf;box-shadow:0 5px 18px #3b071f38;display:grid;place-items:center;transition:transform .18s,background .18s}
+#returnTop[hidden],.ordering #returnTop,.filtering #returnTop,body:has(.bigView) #returnTop{display:none}
+@media(hover:hover){#returnTop:hover{transform:translateY(-3px);background:#79243f}}
+@media(max-width:670px){#home>header+.hero{position:absolute;top:auto}#returnTop{width:44px;height:44px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}#returnTop,#home>header{transition:none}}
 </style></head>
 <body class="crystal"><div id="app"></div>
 <dialog id="panel" aria-labelledby="title"><button class="close" data-do="close" aria-label="Закрыть">×</button><div id="inside"></div><small>Демонстрационный режим · Данные не отправляются</small></dialog>
@@ -4680,7 +4696,34 @@ ${world}
 <footer class="wrap"><div>${logo}<p>Интернет-магазин · 18+</p></div>
 <div><b>Покупателям</b>${btn('directory','Каталог')}${btn('delivery','Доставка')}${btn('pay','Оплата и возврат')}</div>
 <div><b>Проекты</b>${btn('about','Об Ольге')}${btn('book','Книга')}${btn('go:charity','Благотворительность')}</div>
-<div><b>Информация</b>${btn('contact','Контакты')}${btn('privacy','Конфиденциальность')}${btn('go:home','Наверх ↑')}</div></footer>${dock}`
+<div><b>Информация</b>${btn('contact','Контакты')}${btn('privacy','Конфиденциальность')}${btn('pageTop','Наверх ↑')}</div></footer>${dock}`
+const siteHeader=$('#home>header')
+const toTop=document.createElement('button')
+toTop.id='returnTop'
+toTop.type='button'
+toTop.title='Вернуться наверх'
+toTop.setAttribute('aria-label',toTop.title)
+toTop.innerHTML='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7"/></svg>'
+$('#app').append(toTop)
+function jumpTop(){
+ closeSuggestions()
+ window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
+ siteHeader.querySelector('.logo').focus({preventScroll:true})
+}
+function pinOffset(){
+ document.documentElement.style.setProperty('--pin',siteHeader.offsetHeight+'px')
+ document.documentElement.style.setProperty('--bar',$('.dock').offsetHeight+'px')
+}
+function pageScroll(){
+ toTop.hidden=scrollY<Math.min(300,innerHeight*.35)
+ siteHeader.classList.toggle('scrolled',scrollY>3)
+}
+toTop.onclick=jumpTop
+const pinWatch=new ResizeObserver(pinOffset)
+pinWatch.observe(siteHeader)
+pinWatch.observe($('.dock'))
+pinOffset();pageScroll()
+window.addEventListener('scroll',pageScroll,{passive:true})
 function banner(n){
  slide=(n+3)%3
  const [id,title,action,text]=[[1,'Искусство<br>близости','go:catalog','Смотреть коллекцию'],[3,'Подарки<br>для двоих','cat:5','Выбрать подарок'],[5,'Ваш новый<br>аромат','cat:9','Смотреть ароматы']][slide]
@@ -4726,6 +4769,7 @@ document.addEventListener('click',e=>{
  case 'directory':panel.close();location.hash='catalog';routeCatalog();break
  case 'go':panel.close();if(document.body.classList.contains('directory')&&(!listing.hidden||!['brands','olga'].includes(key))){location.hash=key;routeCatalog()}else $('#'+key).scrollIntoView();break
  case 'close':panel.close();break
+ case 'pageTop':return jumpTop()
  case 'theme':document.body.classList.toggle('dark');break
  case 'age':openAge();break
  case 'adult':$('.close').hidden=false;panel.oncancel=null;$('#app').hidden=false;panel.close();break
@@ -4946,7 +4990,7 @@ function routeCatalog(){
  if(!on&&location.hash.startsWith('#gift='))return
  if(restoring){window.scrollTo({top:history.state.y,behavior:'instant'});active();return}
  const dest=!on&&!category&&document.getElementById(location.hash.slice(1))
- window.scrollTo({top:dest?dest.getBoundingClientRect().top+scrollY:0,behavior:'instant'})
+ window.scrollTo({top:dest?dest.getBoundingClientRect().top+scrollY-siteHeader.offsetHeight-12:0,behavior:'instant'})
  active()
 }
 window.addEventListener('hashchange',routeCatalog)
