@@ -837,6 +837,18 @@ body:not(.directory) #home.showFilm>#brandFilm{display:grid;place-items:center;p
 .gstep{width:100%;justify-content:end}.gstep button{padding:5px 12px;background:var(--cream);border-radius:15px}
 @media(max-width:850px){.glayout{grid-template-columns:100%;gap:16px}.gline{font-size:14px;gap:7px}.gline b{font-size:15px}}
 body:has(#giftScreen:not([hidden])) .news{display:none}
+.gactions .goutline{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;font-size:15px}
+.gchoose{display:grid;gap:12px}
+.gchoose p,.gchoose small,#giftForm p{margin:0;line-height:1.45}
+.gchoose small{opacity:.78}
+.goption{display:grid;grid-template-columns:58px 1fr 12px;gap:14px;align-items:center;width:100%;text-align:left;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:15px;font:14px/1.45 Arial}
+.goption:hover,.goption:focus-visible,.gactions .goutline:hover{background:var(--cream);border-color:#a64b63}
+.goption img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px}
+.goption b{display:block;color:var(--link);font-size:17px;margin-bottom:4px}
+.goption i{font:28px Georgia;color:var(--link)}
+#giftForm .link{text-align:left}
+#giftForm .gsecret:empty{display:none}
+@media(max-width:520px){.goption{grid-template-columns:40px 1fr 9px;padding:12px 9px;gap:9px}.goption b{font-size:16px}.goption img{align-self:start}.gchoose{gap:9px}}
 </style></head>
 <body class="crystal"><div id="app"></div>
 <dialog id="panel" aria-labelledby="title"><button class="close" data-do="close" aria-label="Закрыть">×</button><div id="inside"></div><small>Демонстрационный режим · Данные не отправляются</small></dialog>
@@ -7313,14 +7325,21 @@ const ge=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll(
 const gread=(k,d)=>{try{return JSON.parse(localStorage.getItem('gift4.'+k))??d}catch{return d}}
 const gwrite=(k,v)=>{try{localStorage.setItem('gift4.'+k,JSON.stringify(v))}catch{}}
 const onlineGift=location.protocol.startsWith('http')&&document.querySelector('meta[name=gift-server]')
-const giftTypes=['Оплатить за меня','Поделиться корзиной','Намекнуть на подарок']
+const giftTypes=['Попросить оплатить','Отправить подборку','Намекнуть на подарок']
 const designs=['story9','story8','book']
 const gmode=['Оплата целиком','Выбор товаров','Сбор по сумме']
 const dlabel=['Доставку указываю я','Доставку укажет плательщик']
 const deliveryOptions='<option>Пункт выдачи · пример</option><option>Курьер · пример</option>'
 const localNotice=onlineGift?'Состояние синхронизируется на демосервере.':'В автономном файле взносы и отзыв ссылки видны только в этом браузере.'
 let giftData,giftState,giftToken,guestQty={},lastReceipt='',draftId=0
-function giftActions(n){return n?'<section class="gactions">'+giftTypes.map((t,i)=>gb('new'+i,t,i===0?'gold':i===1?'goutline':'link')).join('')+'</section>':''}
+const giftHelp=[
+ 'Вы выбираете товары, а другой человек оплачивает их по ссылке. Можно разрешить оплату части заказа или общий сбор.',
+ 'Получатель сможет убрать товары и изменить количество в своей копии. Ваша корзина останется прежней.',
+ 'Выберите открытку и напишите, что Вас порадует. Получатель сможет выбрать подарок из списка или подарить всё.']
+function giftActions(n){return n?'<section class="gactions">'+gb('choose','<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m-5 5 5-5 5 5M5 11H3v10h18V11h-2"/></svg> Поделиться корзиной','goutline')+'</section>':''}
+function chooseGift(){
+ pop('Поделиться корзиной','<div class="gchoose"><p>По ссылке будут доступны только отмеченные товары. Регистрация не нужна.</p>'+[1,0,2].map(i=>gb('new'+i,img(['story7','story9','story8'][i])+'<span><b>'+giftTypes[i]+'</b>'+giftHelp[i]+'</span><i aria-hidden="true">›</i>','goption')).join('')+'<small>Вы сможете проверить ссылку перед отправкой.</small></div>')
+}
 function giftHistory(){
  const arr=gread('mine',[])
  return arr.length?'<section class="ghist"><h2>Мои ссылки</h2>'+arr.map((x,i)=>'<div>'+gb('manage'+i,giftTypes[x.type]+' · '+price(x.total)+' ↗')+'<span>'+new Date(x.date).toLocaleDateString('ru')+'</span></div>').join('')+'</section>':''
@@ -7333,23 +7352,31 @@ function createGift(type){
  const copy=type===1
  pop(giftTypes[type],`<form id="giftForm" class="gf">
  <div class="gstrip">${rows.slice(0,3).map(([id])=>img(id)).join('')}<strong>${price(total)}</strong></div>
- <p>${copy?'Получатель сможет изменить количество, убрать товары и оформить свою копию без регистрации.':'Ссылку можно открыть без регистрации. Выберите, как будет оплачен подарок.'}</p>
- ${copy?'':'<label>Способ участия<select name="mode">'+gmode.map((t,i)=>'<option value="'+i+'">'+t+'</option>').join('')+'</select></label><label class="gcheck"><input type="checkbox" name="secret"> Скрыть товары от плательщика</label><small class="gsecret"></small><label>Доставка<select name="who">'+dlabel.map((t,i)=>'<option value="'+i+'">'+t+'</option>').join('')+'</select></label><label id="gdelivery">Способ получения · демо<select>'+deliveryOptions+'</select></label>'}
+ ${gb('choose','← Изменить способ отправки')}
+ <p>${giftHelp[type]}</p>
+ ${copy?'':'<label>Способ участия<select name="mode">'+gmode.map((t,i)=>'<option value="'+i+'">'+t+'</option>').join('')+'</select></label><small class="modeHelp" aria-live="polite"></small><label class="gcheck"><input type="checkbox" name="secret"> Скрыть товары от плательщика</label><small class="gsecret"></small><label>Доставка<select name="who">'+dlabel.map((t,i)=>'<option value="'+i+'">'+t+'</option>').join('')+'</select></label><label id="gdelivery">Способ получения · демо<select>'+deliveryOptions+'</select></label>'}
  <label>Ссылка действует<select name="life"><option value="1">24 часа</option><option value="3" selected>3 дня</option><option value="7">7 дней</option></select></label>
  <fieldset><legend>Оформление открытки</legend>${designs.map((im,i)=>'<label><input type="radio" name="cover" value="'+i+'" '+(i===(type===2?1:0)?'checked':'')+'>'+img(im,['Подарок','Сердце','Письмо'][i])+'</label>').join('')}</fieldset>
  <label>Сообщение<textarea name="text" rows="2" maxlength="160" placeholder="Напишите пару слов">${type===2?'Оставлю здесь маленький намёк на то, что меня порадует ♡':''}</textarea></label>
  <small>Сообщение увидят все, у кого есть ссылка. Не указывайте личные данные. Доставка и платежи демонстрационные.</small>
  <button class="wine">Создать ссылку →</button><small role="alert"></small></form>`)
  const f=$('#giftForm')
+ if(type===2){
+ const card=f.querySelector('fieldset'),msg=f.querySelector('textarea').parentElement
+ f.querySelector('p').after(card,msg)
+ f.elements.mode.value='1'
+ }
  if(!copy){
  f.onchange=()=>{
  const hidden=f.elements.secret.checked,mode=f.elements.mode
  mode.options[1].disabled=hidden
  if(hidden&&mode.value==='1')mode.value='0'
+ f.querySelector('.modeHelp').textContent=['Один человек оплачивает всю сумму. Состав заказа фиксирован.','Получатель отмечает товары, которые хочет оплатить.','Отправьте одну ссылку нескольким людям. Каждый выбирает сумму взноса. Доставку указываете Вы.'][mode.value]
  f.querySelector('.gsecret').textContent=hidden?'Видны только сумма и количество. Можно оплатить всё или внести сумму в общий сбор.':''
  if(mode.value==='2'){f.who.value='0';f.who.disabled=true}else f.who.disabled=false
  $('#gdelivery').hidden=f.who.value==='1'
  }
+ f.onchange()
  }
  f.onsubmit=async e=>{
  e.preventDefault()
@@ -7385,7 +7412,7 @@ async function loadGift(token,owner){
  let data=unpackGift(token)
  return {data,state:gread(data.id,blankGift())}
 }
-const cardGift=d=>'<div class="gcard">'+img(designs[d.cover])+'<div><small>АМУРНЫЕ ДЕЛА</small><p>'+ge(d.msg||['Подарок для меня','Делюсь своей корзиной','Маленький намёк ♡'][d.type])+'</p></div></div>'
+const cardGift=d=>'<div class="gcard">'+img(designs[d.cover])+'<div><small>АМУРНЫЕ ДЕЛА</small><p>'+ge(d.msg||['Прошу оплатить мою корзину','Делюсь своей корзиной','Маленький намёк ♡'][d.type])+'</p></div></div>'
 function drawQR(text){
  const qr=new GiftQR(-1,1);qr.addData(text);qr.make()
  const canvas=$('#gqr'),n=qr.getModuleCount(),ctx=canvas.getContext('2d')
@@ -7398,9 +7425,9 @@ async function manageGift(i){
  const {token}=rec
  try{
  const {data:d,state:s}=await loadGift(token,rec.owner),url=(location.protocol==='file:'?'':location.href.split('#')[0])+'#give='+token
- pop('Ссылка на подарок','<div class="gf">'+cardGift(d)+'<strong>'+giftStatus(d,s)+' · '+price(d.total)+'</strong><small>До '+new Date(d.exp).toLocaleString('ru')+'</small>'+
+ pop(d.type===1?'Ссылка на подборку':'Ссылка на подарок','<div class="gf">'+cardGift(d)+'<strong>'+giftStatus(d,s)+' · '+price(d.total)+'</strong><small>До '+new Date(d.exp).toLocaleString('ru')+'</small>'+
  (s.entries.length?'<div>'+s.entries.map(x=>'<p>'+ge(x.name)+' · '+price(x.sum)+'</p>').join('')+'<b>Внесено '+price(s.paid)+'</b></div>':'')+
- (giftClosed(d,s)?'':'<input id="giftURL" readonly aria-label="Ссылка на подарок"><div class="gbuttons">'+gb('copy','Скопировать','wine')+(navigator.share&&location.protocol!=='file:'?gb('send','Поделиться'):'')+gb('qr','QR-код')+'</div><canvas id="gqr" hidden></canvas>'+gb('view'+i,'Открыть как плательщик →','goutline')+gb('revoke'+i,'Отозвать ссылку'))+
+ (giftClosed(d,s)?'':'<input id="giftURL" readonly aria-label="Ссылка на подарок"><div class="gbuttons">'+gb('copy','Скопировать','wine')+(navigator.share&&location.protocol!=='file:'?gb('send','Поделиться'):'')+gb('qr','QR-код')+'</div><canvas id="gqr" hidden></canvas>'+gb('view'+i,'Открыть как получатель →','goutline')+gb('revoke'+i,'Отозвать ссылку'))+
  '<small>'+localNotice+(location.protocol==='file:'?' Для передачи отправьте этот HTML-файл и код вместе. В корзине есть кнопка «Открыть по коду».':'')+'</small></div>')
  if($('#giftURL'))$('#giftURL').value=url
  }catch{pop('Ссылка недоступна','Проверьте соединение и попробуйте снова.')}
@@ -7426,16 +7453,16 @@ function renderGuest(){
  if(copy&&!count)return ''
  return '<div class="gline">'+(part?'<input type="checkbox" data-gcheck="'+i+'" aria-label="'+products[i][0]+'" '+(done?'disabled':count?'checked':'')+'>':'')+img(i)+'<div>'+products[i][0]+'<small>'+(done?'Уже оплачено':(copy?count:q)+' шт. · '+price(products[i][1]))+'</small></div><b>'+price(products[i][1]*(copy?count:q))+'</b>'+(copy?'<div class="gstep">'+gb('minus'+i,'−')+count+gb('plus'+i,'＋')+gb('del'+i,'Убрать')+'</div>':'')+'</div>'
  }).join('')
- giftScreen.innerHTML='<div class="trail">'+btn('go:home','Главная')+' / Подарок</div><h1>'+(copy?'Корзина по ссылке':group?'Общий подарок':'Подарок без регистрации')+'</h1>'+
+ giftScreen.innerHTML='<div class="trail">'+btn('go:home','Главная')+' / Подарок</div><h1>'+(copy?'Корзина по ссылке':group?'Общий подарок':d.type===0?'Оплата без регистрации':'Намёк на подарок')+'</h1>'+
  (lastReceipt?'<div class="bnotice" role="status">'+lastReceipt+'</div>':'')+
- '<div class="glayout"><div>'+cardGift(d)+(closed?'':d.rows?lines||'<p>Корзина пуста. '+gb('reset','Восстановить товары')+'</p>':boxSecret(d))+'</div><aside class="gf gpay">'+
+ '<div class="glayout"><div>'+cardGift(d)+(copy&&!closed?'<p>Это Ваша копия. Можно менять количество и убирать товары. Корзина отправителя не изменится.</p>':'')+(closed?'':d.rows?lines||'<p>Корзина пуста. '+gb('reset','Восстановить товары')+'</p>':boxSecret(d))+'</div><aside class="gf gpay">'+
  '<small>ДЕМО · БЕЗ СПИСАНИЯ СРЕДСТВ</small><h2>'+giftStatus(d,s)+'</h2>'+
  (group||s.paid?'<progress value="'+Math.min(s.paid,d.total)+'" max="'+d.total+'"></progress><span>Внесено '+price(s.paid)+(copy?'':' из '+price(d.total))+'</span>':'')+
  (closed?Pguest('Операции по этой ссылке завершены.')+btn('go:home','На главную','wine'):
  (group?'<label>Ваш взнос, ₽<input type="number" id="contrib" min="1" max="'+left+'" value="'+left+'"></label><small>Осталось собрать '+price(left)+'</small>':part?'<p>Отметьте товары, которые хотите подарить.</p>':'')+
  (d.who?'<label>Доставка · демо<select>'+deliveryOptions+'</select></label>':'<small>Получатель выбрал доставку. Адрес скрыт.</small>')+
  '<label class="gcheck"><input type="checkbox" id="anon" checked> Не показывать моё имя</label><label id="nickname" hidden>Имя для открытки<input maxlength="36" placeholder="Ваше имя или псевдоним"></label><label>Способ оплаты<select id="payment"><option>СБП</option><option>Банковская карта</option></select></label>'+
- '<div class="gtotal">К оплате <strong id="gsum"></strong></div>'+gb('review','Оплатить подарок →','wine')+
+ '<div class="gtotal">К оплате <strong id="gsum"></strong></div>'+gb('review',copy?'Оплатить свою корзину →':d.type===2?'Подарить →':'Оплатить →','wine')+
  '<small>Без регистрации · до '+new Date(d.exp).toLocaleString('ru')+'</small>'+gb('reload','Обновить статус'))+
  '<small>'+localNotice+'</small></aside></div>'
  if(!closed)updateGift()
@@ -7478,6 +7505,7 @@ document.addEventListener('click',async e=>{
  const k=b.dataset.g,n=Number(k.match(/\d+$/)?.[0])
  switch(k.replace(/\d+$/,'')){
  case 'sample':cart={0:1,2:1,7:1};omitted.clear();undoBag=null;drawBag();break
+ case 'choose':chooseGift();break
  case 'new':createGift(n);break
  case 'manage':manageGift(n);break
  case 'view':panel.close();location.hash='give='+gread('mine',[])[n].token;break
